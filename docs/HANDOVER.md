@@ -16,19 +16,20 @@
 | M5 UI (Next.js) | ✅ built and screenshot-verified against seeded data | `docs/design/05-ui.md` |
 | M6 Ship (Dockerfile, README, deploy guide) | ✅ written; image layout verified (no Docker daemon in sandbox) | `README.md`, `docs/process/DEPLOY.md` |
 
-Tests: shared 3 · backend unit 25 + integration 11 · frontend 5. All green. `next build` clean.
+Tests: shared 3 · backend unit 27 + integration 11 · frontend 5. All green. `next build` clean.
 
 ## How to resume / run locally
 See README "Local setup". In the cloud sandbox Postgres runs on :5432 (trust auth), and the databases are `listinglift` and `listinglift_test`. Node `fetch` there needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` to reach the internet. `seed:demo` creates a full run without any key.
 
 ## Live findings
+- **Live test attempt (2026-12-17):** blocked, see `docs/process/LIVE-TEST-REPORT.md`. The key was not present in the session shell and Amazon served a CAPTCHA on every fetch. Fixed a setup bug found on the way (blank `.env` values). Invalid input → `INVALID_ASIN` verified live.
 - Direct fetch from the sandbox **worked** for several ASINs (title, brand, image, bullets parsed). Amazon still blocks datacenter IPs intermittently, so production should use `LISTING_SOURCES=direct_html,scraper_html` + `SCRAPER_API_KEY`.
 - The brief's sample ASIN `B08N5WRWNW` (Echo Dot) now returns a real 404 (delisted). We use `B0D1XD1ZV3` (AirPods Pro 2) as the demo ASIN.
 - Many listings have no description (A+ content only). We handle this: a `DESCRIPTION_MISSING` warning is recorded, the AI writes a description, and the UI explains why.
 
 ## Next steps
 1. Owner reviews the UI and code.
-2. Provide `ANTHROPIC_API_KEY` (and optionally a ScraperAPI key) and run one live optimization; `api.anthropic.com` must be allowed in the sandbox network.
+2. Run the live LLM test (`docs/process/LIVE-TEST-REPORT.md` → "To finish"): needs `ANTHROPIC_API_KEY` in the process env and a fetch path past Amazon's CAPTCHA (ScraperAPI key, or retry later).
 3. Deploy per `docs/process/DEPLOY.md`: Supabase → Cloud Run (migrate job + service) → Vercel.
 4. Record the 5–10 min video (flow: paste ASIN → progress → comparison/diff → score → history/timeline; then architecture and prompt rationale).
 5. Nice-to-haves (P1/P2 in scope doc): auth/workspaces, a durable queue (Cloud Tasks dispatcher behind `RunDispatcher`), bulk ASINs, re-optimize with user instructions, e2e Playwright suite in CI.

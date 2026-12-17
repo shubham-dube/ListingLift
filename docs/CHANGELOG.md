@@ -3,6 +3,8 @@
 Format: newest first. One line per meaningful change, grouped by date.
 
 ## 2026-12-17
+- fix(config): blank `.env` values (as in `.env.example`) are treated as unset, so the API and migrator start from a copied example file
+- docs(process): live test report; LLM run blocked (no key in session, Amazon CAPTCHA)
 - build(backend): Dockerfile for Cloud Run (migrations run as a job from the same image); deploy guide `docs/process/DEPLOY.md`; full README (setup, data fetching, prompt engineering, API)
 - feat(frontend): Next.js UI with ASIN/URL input, live run stepper, score rings and breakdown, word-diff side-by-side comparison, character budgets, rationale, compliance checks, keywords, copy/export, retry, provider call log; history list with search and per-product timeline with score trend and "listing changed" badges; light/dark theme
 - feat(backend): `seed:demo` script runs the real pipeline on a saved Amazon page with canned model output
