@@ -3,6 +3,8 @@
 Format: newest first. One line per meaningful change, grouped by date.
 
 ## 2026-12-17
+- feat(demo): video follows the brief's three segments (architecture → live demo → code walkthrough), with real code rendered on screen; narration cache invalidates on text change
+- docs: `docs/PROMPTS.md` (exact prompts, generated, drift-tested), README requirement map, `docs/process/AI-ASSISTED-DEVELOPMENT.md` (owner's prompts and templates)
 - build(deploy): `deploy/deploy-vm.sh` deploys the API to the shared e2-micro VM (memory-capped, behind the existing Caddy); first live end-to-end run completed (score 51 → 99, $0.084)
 - feat(demo): narrated demo video pipeline (local Kokoro TTS, Playwright recording timed to narration with subtitles, slides, ffmpeg mux); replay mode is watermarked as preview
 - build(deploy): `pnpm deploy:backend` one-command Cloud Run deploy (idempotent, dry-run mode) and `pnpm deploy:frontend` for Vercel

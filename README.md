@@ -132,7 +132,7 @@ NEXT_PUBLIC_API_BASE_URL=https://<your-run-url> pnpm deploy:frontend
 Details and manual steps are in [`docs/process/DEPLOY.md`](docs/process/DEPLOY.md): the backend image (`backend/Dockerfile`) on Cloud Run with `--no-cpu-throttling`, migrations as a Cloud Run Job, secrets in Secret Manager, the frontend on Vercel, and the database on Supabase.
 
 ## Demo video
-`scripts/demo/` produces a narrated walkthrough: local neural TTS (Kokoro), a Playwright recording timed to the narration with subtitles, then an ffmpeg mux. With the app running against a working LLM key:
+`scripts/demo/` produces the ~8 min narrated walkthrough in the brief's three segments: architecture (~1.5 min), live demo (~2.5 min), and a code and prompt deep-dive (~4 min) that shows the real source files. It uses local neural TTS (Kokoro), a Playwright recording timed to the narration with subtitles, and an ffmpeg mux. Narration and scenes are in `scripts/demo/script.json`. With the app running against a working LLM key:
 ```bash
 scripts/demo/build-video.sh kokoro-v1.0.int8.onnx voices-v1.0.bin listinglift-demo.mp4
 ```

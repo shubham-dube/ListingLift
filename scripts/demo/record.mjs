@@ -49,12 +49,24 @@ await context.addInitScript(() => {
     el.textContent = text;
     el.style.opacity = text ? '1' : '0';
   };
-  window.__sub && window.__setSub(window.__sub);
+  window.__setSeg = (text) => {
+    let el = document.getElementById('demo-seg');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'demo-seg';
+      el.style.cssText =
+        'position:fixed;left:12px;bottom:22px;z-index:99999;background:#4f46e5;color:#fff;' +
+        'font:600 11px/1 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;padding:6px 9px;border-radius:6px;pointer-events:none';
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+  };
 });
 if (process.env.DEMO_RUN_ID) {
   // Replay mode never presents canned output as a live run.
   await context.addInitScript(() => {
     addEventListener('DOMContentLoaded', () => {
+      if (!location.protocol.startsWith('http')) return; // app screens only, not slides
       const w = document.createElement('div');
       w.textContent = 'PREVIEW · demo data, not a live AI run';
       w.style.cssText = 'position:fixed;top:12px;right:12px;z-index:99999;background:#b91c1c;color:#fff;font:600 12px/1 system-ui;padding:6px 10px;border-radius:6px;pointer-events:none';
@@ -68,15 +80,22 @@ const timeline = [];
 
 let subToken = 0;
 let currentSub = '';
+let currentSeg = '';
 async function applySub() {
-  await page.evaluate((t) => window.__setSub?.(t), currentSub).catch(() => {});
+  await page
+    .evaluate(([t, seg]) => {
+      window.__setSub?.(t);
+      if (seg) window.__setSeg?.(seg);
+    }, [currentSub, currentSeg])
+    .catch(() => {});
 }
 page.on('load', () => applySub());
 
 /** Shows the narration as sentence-sized subtitles, paced by character count. */
 async function subtitles(text, totalMs) {
   const token = ++subToken;
-  const parts = text.match(/[^.!?:]+[.!?:]+(\s|$)|[^.!?:]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [text];
+  // Sentence ends only before whitespace + capital letter (so "Next.js" or "2.5" never split).
+  const parts = text.split(/(?<=[.!?:])\s+(?=[A-Z])/).map((p) => p.trim()).filter(Boolean);
   const chars = parts.reduce((n, p) => n + p.length, 0);
   for (const part of parts) {
     if (token !== subToken) return;
@@ -106,6 +125,61 @@ async function typeSlowly(selector, text, delay = 70) {
   await page.keyboard.type(text, { delay });
 }
 
+const REPO = path.resolve(here, '../..');
+const KEYWORDS = /^(export|const|let|async|await|return|if|else|for|of|new|throw|class|function|import|from|try|catch|private|readonly|interface|type|set|in)$/;
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function highlight(line) {
+  const re = /(\/\/.*$|\/\*.*?\*\/|^\s*\*.*$|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|"(?:[^"\\]|\\.)*"|\b[A-Za-z_]+\b)/g;
+  let out = '';
+  let last = 0;
+  for (const m of line.matchAll(re)) {
+    out += esc(line.slice(last, m.index));
+    const tok = m[0];
+    if (/^(\/\/|\/\*|\s*\*)/.test(tok)) out += `<span class="c">${esc(tok)}</span>`;
+    else if (/^['"`]/.test(tok)) out += `<span class="s">${esc(tok)}</span>`;
+    else if (KEYWORDS.test(tok)) out += `<span class="k">${esc(tok)}</span>`;
+    else out += esc(tok);
+    last = m.index + tok.length;
+  }
+  return out + esc(line.slice(last));
+}
+
+/** Renders real source lines (or a text body) as a code slide and opens it. */
+async function showCode(scene, n) {
+  let rows = [];
+  if (scene.body) {
+    rows = scene.body.split('\n').map((t) => ({ no: '', html: esc(t) }));
+  } else {
+    const lines = readFileSync(path.join(REPO, scene.file), 'utf8').split('\n');
+    scene.ranges.forEach(([from, to], i) => {
+      if (i > 0) rows.push({ no: '', html: '<span class="c">  ⋮</span>' });
+      for (let l = from; l <= to; l++) rows.push({ no: String(l), html: highlight(lines[l - 1] ?? '') });
+    });
+  }
+  // Largest font (≤15px) at which the wrapped lines fit above the subtitle bar.
+  const plain = rows.map((r) => r.html.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '_'));
+  let size = 15;
+  while (size > 9) {
+    const cols = Math.floor(1040 / (size * 0.6));
+    const visual = plain.reduce((n, t) => n + Math.max(1, Math.ceil(t.length / cols)), 0);
+    if (visual * size * 1.5 <= 480) break;
+    size -= 0.5;
+  }
+  const html = `<!doctype html><meta charset="utf-8"><style>
+    body{margin:0;height:100vh;background:#fafaf9;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding-top:44px;box-sizing:border-box}
+    h1{font-size:24px;margin:0 0 4px;width:1120px;letter-spacing:-.01em;color:#1c1917}
+    .file{width:1120px;color:#78716c;font:13px ui-monospace,monospace;margin-bottom:12px}
+    pre{width:1120px;box-sizing:border-box;margin:0;background:#16161a;color:#e7e5e4;border-radius:12px;padding:16px 18px;font:${size}px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow:hidden}
+    .r{display:flex}.t{flex:1;white-space:pre-wrap;word-break:break-word}
+    .n{flex:none;width:2.6em;color:#57534e;user-select:none}.c{color:#78716c}.s{color:#86efac}.k{color:#c4b5fd}
+  </style><h1>${esc(scene.title)}</h1><div class="file">${esc(scene.file ?? 'listinglift/')}</div><pre>${rows
+    .map((r) => `<div class="r"><span class="n">${r.no}</span><span class="t">${r.html || ' '}</span></div>`)
+    .join('')}</pre>`;
+  const file = path.join(outDir, `code-${n}.html`);
+  writeFileSync(file, html);
+  await page.goto(pathToFileURL(file).href);
+}
+
 const actions = {
   async home() {
     await page.goto(APP, { waitUntil: 'networkidle' });
@@ -123,6 +197,7 @@ const actions = {
     await smooth(0);
   },
   async submit(ms) {
+    await page.goto(APP, { waitUntil: 'networkidle' });
     await sleep(ms * 0.25);
     await typeSlowly('#asin-input', script.asin, 110);
     await sleep(ms * 0.2);
@@ -182,10 +257,13 @@ let sceneStart = 0;
 for (const scene of script.scenes) {
   const ms = durations[scene.id] * 1000;
   sceneStart = Date.now();
+  currentSeg = scene.segment ?? '';
   timeline.push({ id: scene.id, startMs: sceneStart - t0 });
   console.log(`▶ ${scene.id} (${(ms / 1000).toFixed(1)}s)`);
   const sub = subtitles(scene.text, ms);
-  if (scene.action.startsWith('slide:')) {
+  if (scene.action === 'code') {
+    await showCode(scene, timeline.length);
+  } else if (scene.action.startsWith('slide:')) {
     await page.goto(`${slidesUrl}?s=${scene.action.split(':')[1]}`);
   } else {
     await actions[scene.action](ms);

@@ -23,14 +23,18 @@ kokoro = Kokoro(model, voices)
 k, n = (map(int, sys.argv[4].split("/")) if len(sys.argv) > 4 else (0, 1))
 for i, scene in enumerate(script["scenes"]):
     wav = out / f"{scene['id']}.wav"
-    if i % n != k or wav.exists():
+    stamp = out / f"{scene['id']}.txt"  # narration text the wav was made from
+    fresh = wav.exists() and stamp.exists() and stamp.read_text() == scene["text"]
+    if i % n != k or fresh:
         continue
     samples, rate = kokoro.create(scene["text"], voice=script["voice"], speed=script["speed"], lang="en-us")
     sf.write(wav.with_suffix(".tmp.wav"), samples, rate)
     wav.with_suffix(".tmp.wav").rename(wav)
+    stamp.write_text(scene["text"])
     print(f"{scene['id']}: {len(samples) / rate:.1f}s", flush=True)
 
-missing = [s["id"] for s in script["scenes"] if not (out / f"{s['id']}.wav").exists()]
+missing = [s["id"] for s in script["scenes"]
+           if not (out / f"{s['id']}.txt").exists() or (out / f"{s['id']}.txt").read_text() != s["text"]]
 if missing:
     print(f"still missing: {missing}")
     sys.exit(0)

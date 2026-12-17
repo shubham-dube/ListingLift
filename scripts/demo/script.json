@@ -3,20 +3,203 @@
   "voice": "am_michael",
   "speed": 1.0,
   "scenes": [
-    { "id": "intro", "action": "home", "text": "This is ListingLift, an AI-powered Amazon listing optimizer. A seller or account manager enters an ASIN, and ListingLift fetches the live listing from Amazon, rewrites the title, bullet points and description with Claude, suggests new keywords, and shows everything side by side with the original. Every run is scored and saved, so you can track a product's listing over time." },
-    { "id": "home", "action": "homeTour", "text": "The home page is built around one action. The input accepts a plain ASIN or a full product link. It validates as you type, and a link from amazon dot in, or amazon dot de, selects the right marketplace automatically. Below, a short explainer shows the four steps of the pipeline, and recent products are one click away." },
-    { "id": "submit", "action": "submit", "text": "Let's optimize a real product: Apple AirPods Pro 2, ASIN B, zero, D, one, X, D, one, Z, V, three. I'll tick re-fetch, so the listing is read live from Amazon instead of the six-hour snapshot cache, and press Optimize." },
-    { "id": "progress", "action": "progress", "text": "The API answers immediately with a run, and the page follows its real status. There is no fake progress bar. First, the backend fetches the product page and parses it with selector cascades that survive Amazon's different layouts. It detects robot-check pages and missing products, and falls back to a scraping provider if the direct request is blocked. Then the optimizer sends the listing to Claude with a structured output schema. The response is validated against Amazon's rules, and if anything breaks a rule, the model gets one repair round with the exact problems listed." },
-    { "id": "score", "action": "score", "text": "Done. At the top is the score. Both versions are graded on the same rubric, covering title, bullets, description, readability and compliance, so the before and after numbers are directly comparable. Underneath is the model's own summary of what it changed." },
-    { "id": "compare", "action": "compareTitle", "text": "Now the comparison. The original is on the left, live from Amazon, and the optimized version is on the right. With highlight changes on, removed words are struck through and new words are highlighted. Each field has a character budget. The title bar marks the roughly eighty characters that mobile shoppers see, and bullets over the limit turn red. Every field also explains why it changed, which matters when an account manager has to justify edits to a client." },
-    { "id": "bullets", "action": "bullets", "text": "Amazon shows five bullet points, and this listing had ten. The model consolidated them into five benefit-first bullets, kept the facts, and dropped the shouting capitals and asterisks. Each one has a copy button, ready to paste into Seller Central." },
-    { "id": "description", "action": "description", "text": "This product has no description on its page, only A plus content, so the app says so, and the model writes one from the listing facts. Then come three to five keyword suggestions, each with a reason, chosen to add search terms that are not already in the copy." },
-    { "id": "compliance", "action": "compliance", "text": "The compliance panel summarizes the checks: length limits, banned characters, prohibited claims like best seller or guaranteed, and a fact check that flags any number the model introduced that was not in the original. Run details show the model, the prompt version, the timings, and every external call with its tokens and its cost in dollars." },
-    { "id": "history", "action": "history", "text": "Every run is stored in PostgreSQL. The history page lists every product you have optimized with its latest score, and you can search by ASIN or title." },
-    { "id": "timeline", "action": "timeline", "text": "Opening a product shows its full timeline: each run with its score change, model and cost, and a badge when the listing on Amazon changed between runs, detected by hashing the snapshot content. From here, you can optimize again in one click." },
-    { "id": "architecture", "action": "slide:1", "text": "Under the hood, there is a Next.js frontend on Vercel, and a Fastify API on Google Cloud Run, with Zod contracts shared between the two. Runs are asynchronous. The API stores a run, returns immediately, and executes it in the background, with idempotency keys, atomic claiming, and a reaper for runs that stall. PostgreSQL holds four tables: products, content-hashed listing snapshots, runs, and provider calls for cost tracking." },
-    { "id": "data", "action": "slide:2", "text": "Getting Amazon data reliably was the hardest part. The official APIs only cover a seller's own catalog, or need an approved affiliate account, so the app reads the public product page through a pluggable source chain: a free direct fetch first, then a scraping API with residential IPs as the fallback. Each page is classified before parsing, so robot checks, missing products and layout changes map to clear error codes." },
-    { "id": "prompt", "action": "slide:3", "text": "The prompt casts the model as a senior Amazon copywriter, and its strongest rule is grounding: use only facts from the source listing, and never invent specifications. The Amazon rules in the prompt are generated from the same table the validator uses, so the two cannot drift apart. The listing is passed as data inside tags, to defend against prompt injection, and the output is schema-constrained JSON that is checked, repaired once if needed, and scored." },
-    { "id": "outro", "action": "slide:4", "text": "Deployment is one command. A script builds the image with Cloud Build, stores the keys in Secret Manager, runs migrations as a Cloud Run job, deploys the service, and checks that it is ready. The frontend deploys to Vercel with a second command. The test suite covers the parser on real Amazon pages, the optimizer, and the full API against a real database, without any live calls. That's ListingLift. Thanks for watching." }
+    {
+      "id": "intro",
+      "segment": "Architecture",
+      "action": "home",
+      "text": "This is ListingLift, an AI-powered Amazon listing optimizer. You enter an ASIN, it fetches the live listing from Amazon, rewrites the title, bullet points and description with Claude, suggests new keywords, and shows everything side by side with the original. Every run is scored and saved to a per-ASIN history. I'll start with the architecture, then a live demo, then a walk through the code and the prompts."
+    },
+    {
+      "id": "architecture",
+      "segment": "Architecture",
+      "action": "slide:1",
+      "text": "There is a Next.js frontend on Vercel, and a Fastify API on Google Cloud, with Zod contracts shared between the two. Runs are asynchronous. The API stores a run, returns immediately, and executes it in the background, with idempotency keys, atomic claiming, and a reaper for runs that stall. PostgreSQL holds four tables: products, content-hashed listing snapshots, runs, and provider calls for cost tracking. Amazon data and the AI model each sit behind their own interface, so either can be swapped."
+    },
+    {
+      "id": "data",
+      "segment": "Architecture",
+      "action": "slide:2",
+      "text": "Getting Amazon data reliably was the hardest part. The official APIs only cover a seller's own catalog, or need an approved affiliate account, so the backend reads the public product page through a source chain: a free direct fetch first, then a scraping API with residential IPs as the fallback. Each page is classified before parsing, so robot checks, missing products and layout changes map to clear error codes."
+    },
+    {
+      "id": "submit",
+      "segment": "Live demo",
+      "action": "submit",
+      "text": "Now the live demo. The input takes a plain ASIN or a full product link, and validates as you type. I'll optimize Apple AirPods Pro 2, ASIN B, zero, D, one, X, D, one, Z, V, three, tick re-fetch so the listing is read live from Amazon, and press Optimize."
+    },
+    {
+      "id": "progress",
+      "segment": "Live demo",
+      "action": "progress",
+      "text": "The API answers immediately with a run, and the page follows its real status, with no fake progress bar. The backend fetches and parses the page, then sends the listing to Claude with a structured output schema. The answer is validated against Amazon's rules, and repaired once if anything breaks a rule."
+    },
+    {
+      "id": "score",
+      "segment": "Live demo",
+      "action": "score",
+      "text": "Done. Both versions are graded on the same rubric, covering title, bullets, description, readability and compliance, so the before and after scores are directly comparable. Below is the model's own summary of what it changed."
+    },
+    {
+      "id": "compare",
+      "segment": "Live demo",
+      "action": "compareTitle",
+      "text": "Original on the left, live from Amazon, and optimized on the right. Highlight changes strikes through removed words and marks new ones. Character budgets show limits, including the roughly eighty characters mobile shoppers see in a title. Every field explains why it changed, which helps an account manager justify the edits to a client."
+    },
+    {
+      "id": "bullets",
+      "segment": "Live demo",
+      "action": "bullets",
+      "text": "Amazon shows five bullet points, and this listing had ten. The model consolidated them into five benefit-first bullets, kept the facts, and dropped the shouting capitals and asterisks. Each one can be copied straight into Seller Central."
+    },
+    {
+      "id": "description",
+      "segment": "Live demo",
+      "action": "description",
+      "text": "This product has no description on its page, only A plus content, so the app says so, and the model writes one from the listing facts. Then come three to five new keyword suggestions, each with a reason."
+    },
+    {
+      "id": "compliance",
+      "segment": "Live demo",
+      "action": "compliance",
+      "text": "The compliance panel summarizes the rule checks, and run details show the model, prompt version, timings, and every external call with its tokens and cost in dollars."
+    },
+    {
+      "id": "history",
+      "segment": "Live demo",
+      "action": "history",
+      "text": "Every run is stored in the database. The history page lists each product with its latest score, and you can search by ASIN or title."
+    },
+    {
+      "id": "timeline",
+      "segment": "Live demo",
+      "action": "timeline",
+      "text": "A product's timeline shows every run with its score change, model and cost, and flags when the listing on Amazon changed between runs, detected by hashing the snapshot content."
+    },
+    {
+      "id": "repo",
+      "segment": "Code walkthrough",
+      "action": "code",
+      "title": "Repository layout",
+      "body": "packages/shared/          Zod contracts used by API and UI\nbackend/src/\n  api/routes/             HTTP layer: runs, products, system\n  modules/\n    listing-source/       Amazon fetchers, parser, fallback chain\n    optimizer/            prompts, LLM providers, validator, scorer, pricing\n    runs/                 orchestration, dispatcher, stale-run reaper\n    history/              read models for the history UI\n  db/                     Drizzle schema, repositories, migrations\n  container.ts            composition root: picks implementations\nbackend/drizzle/          committed SQL migrations\nbackend/test/             unit + integration tests, real Amazon fixtures\nfrontend/src/             Next.js routes, components, API client\ndeploy/                   one-command deploy scripts\ndocs/                     PRD, architecture, DB design, ADRs, prompts",
+      "text": "Now the code. It is a pnpm monorepo. A shared package holds the Zod contracts used by both the API and the UI. In the backend, routes stay thin, and each business capability is a module: the listing source, the optimizer, run orchestration, and history. A single composition root chooses the implementations, which is what makes the sources and AI providers pluggable."
+    },
+    {
+      "id": "fetch",
+      "segment": "Code walkthrough",
+      "action": "code",
+      "title": "Fetching: the fallback chain",
+      "file": "backend/src/modules/listing-source/source-chain.ts",
+      "ranges": [
+        [
+          1,
+          30
+        ]
+      ],
+      "text": "Fetching goes through this source chain. Each source is tried in the configured order. A block or a network failure falls through to the next source, but a definitive answer, like product not found or an unparseable page, stops immediately, so we never pay a scraping provider for a product that does not exist."
+    },
+    {
+      "id": "parse",
+      "segment": "Code walkthrough",
+      "action": "code",
+      "title": "Parsing: classify, then selector cascades",
+      "file": "backend/src/modules/listing-source/parser/extract.ts",
+      "ranges": [
+        [
+          10,
+          28
+        ]
+      ],
+      "text": "Before parsing, every page is classified: a 404 means not found, and a robot-check page means blocked, even though Amazon returns those with HTTP 200. Then each field has an ordered cascade of selectors, and the first non-empty one wins. That survives books, pages with only A plus content, and layout variants. These parsers are tested against real Amazon pages saved as fixtures."
+    },
+    {
+      "id": "promptdesign",
+      "segment": "Code walkthrough",
+      "action": "slide:3",
+      "text": "The prompt design. The model is cast as a senior Amazon copywriter, and the strongest rule is grounding: use only facts from the source listing, and never invent specifications. The Amazon rules in the prompt are generated from the same table the validator uses, so they cannot drift apart. The listing is passed as data inside tags, to defend against prompt injection."
+    },
+    {
+      "id": "prompt",
+      "segment": "Code walkthrough",
+      "action": "code",
+      "title": "The system prompt",
+      "file": "backend/src/modules/optimizer/prompts/v1.ts",
+      "ranges": [
+        [
+          20,
+          46
+        ]
+      ],
+      "text": "Here is the system prompt itself. A role, the hard rules, a grounding section, a step-by-step method for the title, bullets, description and keywords, and a security note. It never changes between requests, which keeps it cache friendly. The exact rendered prompts are generated into a markdown file, and a test fails if that file drifts from the code."
+    },
+    {
+      "id": "parsing",
+      "segment": "Code walkthrough",
+      "action": "code",
+      "title": "Structured output, validation and one repair round",
+      "file": "backend/src/modules/optimizer/optimizer.service.ts",
+      "ranges": [
+        [
+          72,
+          90
+        ],
+        [
+          139,
+          147
+        ]
+      ],
+      "text": "The provider is asked for schema-constrained JSON. We still parse it strictly with Zod, then run the Amazon rule validator and keyword checks. If anything is an error, the model gets exactly one repair turn that lists the concrete problems, and we keep whichever candidate has fewer errors. That bounds both cost and latency."
+    },
+    {
+      "id": "schema",
+      "segment": "Code walkthrough",
+      "action": "code",
+      "title": "Database: the runs table",
+      "file": "backend/src/db/schema.ts",
+      "ranges": [
+        [
+          70,
+          82
+        ],
+        [
+          103,
+          112
+        ]
+      ],
+      "text": "In the database, every run references its product and the exact listing snapshot it used, with timestamps, the model, and the prompt version. A partial unique index makes the idempotency key safe, and check constraints guarantee that a completed run always has its result. History queries use keyset pagination on these indexes."
+    },
+    {
+      "id": "claim",
+      "segment": "Code walkthrough",
+      "action": "code",
+      "title": "Executing a run exactly once",
+      "file": "backend/src/db/repositories/runs.repo.ts",
+      "ranges": [
+        [
+          45,
+          64
+        ]
+      ],
+      "text": "Each run is claimed with a conditional update that only succeeds while the run is still queued, so a run can never execute twice, even with several instances. Every status change also bumps a heartbeat, which the reaper uses to fail runs that stall."
+    },
+    {
+      "id": "errors",
+      "segment": "Code walkthrough",
+      "action": "code",
+      "title": "Edge cases become stable error codes",
+      "file": "packages/shared/src/errors.ts",
+      "ranges": [
+        [
+          30,
+          45
+        ]
+      ],
+      "text": "Edge cases end up as stable error codes, shared with the UI, each with a hint the user can act on. An invalid ASIN, a delisted product, a robot check, a timeout, or an unusable AI answer all fail cleanly, are recorded with their cost, and can be retried with one click."
+    },
+    {
+      "id": "outro",
+      "segment": "Code walkthrough",
+      "action": "slide:4",
+      "text": "Deployment is one command. A script builds the image with Cloud Build, stores the keys in Secret Manager, runs migrations as a job, deploys the service, and checks that it is ready. The test suite covers the parser on real Amazon pages, the optimizer, and the full API against a real database, without any live calls. That's ListingLift. Thanks for watching."
+    }
   ]
 }

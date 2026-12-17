@@ -16,7 +16,7 @@
 | M5 UI (Next.js) | ✅ built and screenshot-verified against seeded data | `docs/design/05-ui.md` |
 | M6 Ship (Dockerfile, README, deploy guide) | ✅ written; image layout verified (no Docker daemon in sandbox) | `README.md`, `docs/process/DEPLOY.md` |
 | One-command deploy | ✅ `pnpm deploy:backend` (Cloud Build → Secret Manager → migrate job → Cloud Run → /ready) and `pnpm deploy:frontend` (Vercel); shellchecked and dry-run tested; **not run against a real GCP project** (no credentials in sandbox) | `deploy/` |
-| Demo video pipeline | ✅ Kokoro TTS narration (5.9 min) + timed Playwright recording + ffmpeg; a **preview** (watermarked, seeded data) was produced; the final needs a live run | `scripts/demo/` |
+| Demo video pipeline | ✅ Kokoro TTS narration (7.8 min, brief's 3 segments incl. code walkthrough) + timed Playwright recording + ffmpeg; a **preview** (watermarked, seeded data) was produced; the final needs a live run | `scripts/demo/` |
 
 Tests: shared 3 · backend unit 27 + integration 11 · frontend 5. All green. `next build` clean.
 
