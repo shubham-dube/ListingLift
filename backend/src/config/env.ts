@@ -49,7 +49,7 @@ const EnvSchema = z
     SNAPSHOT_TTL_MINUTES: z.coerce.number().int().min(0).default(360),
 
     RUN_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(8),
-    RUN_STALE_AFTER_SECONDS: z.coerce.number().int().min(30).default(180),
+    RUN_STALE_AFTER_SECONDS: z.coerce.number().int().min(60).default(300),
     REAPER_INTERVAL_SECONDS: z.coerce.number().int().min(5).default(60),
   })
   .superRefine((env, ctx) => {
