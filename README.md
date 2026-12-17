@@ -49,7 +49,7 @@ backend/          Fastify API: modules/listing-source, modules/optimizer, module
 frontend/         Next.js app: app/ (routes), components/, lib/ (API client)
 docs/             research, PRD, architecture, DB design, module designs, ADRs, handover
 ```
-Start with [`docs/HANDOVER.md`](docs/HANDOVER.md), then [`docs/design/00-architecture.md`](docs/design/00-architecture.md).
+Start with [`docs/HANDOVER.md`](docs/HANDOVER.md), then [`docs/design/00-architecture.md`](docs/design/00-architecture.md). How the project was directed with an AI coding agent, including the owner's actual prompts, is in [`docs/process/AI-ASSISTED-DEVELOPMENT.md`](docs/process/AI-ASSISTED-DEVELOPMENT.md).
 
 ## Local setup
 Prerequisites: Node 22+, pnpm (`corepack enable`), Docker (for Postgres) or any Postgres 15+.
