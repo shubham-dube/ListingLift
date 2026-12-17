@@ -43,7 +43,7 @@
 *As a specialist, I enter an ASIN and get an optimized listing next to the original.*
 - AC1: Input accepts a 10-char ASIN (case-insensitive) **or** an Amazon product URL, from which the ASIN and marketplace are extracted.
 - AC2: Invalid input is rejected client-side and server-side with a clear message; no run is created.
-- AC3: After submit, the user sees a progress state that moves through *Fetching listing → Optimizing → Checking compliance → Done*.
+- AC3: After submit, the user sees a progress state that moves through *Queued → Fetching listing → Optimizing & checking compliance → Done* (the real run status from the backend).
 - AC4: On success the page shows Original | Optimized for title, bullets, description, and the 3–5 suggested keywords.
 - AC5: A typical run completes in ≤ 30 s (p95) — target ≤ 15 s.
 - AC6: Submitting twice by accident (double-click, retry) does not create duplicate runs (idempotency).
