@@ -1,6 +1,6 @@
 # 01 — Scope Proposal (what we will build)
 
-> Status: **Awaiting sign-off** · Phase 1 → feeds PRD (Phase 2)
+> Status: **Approved** (2026-12-17) · Phase 1 → feeds PRD (Phase 2)
 > Based on: `docs/research/01-problem-research.md`
 
 Product working name: **ListingLift** — *AI Amazon Listing Optimizer* (rename freely).
@@ -25,7 +25,7 @@ Priorities: **P0** = required by the brief, ships first. **P1** = product-grade 
 ### F2 — AI optimization
 | # | Feature | Pri |
 |---|---|---|
-| F2.1 | Provider-agnostic LLM layer; Gemini + OpenAI adapters, chosen by env | P0 |
+| F2.1 | Provider-agnostic LLM layer; Anthropic (default) + Gemini adapters, chosen by env | P0 |
 | F2.2 | Structured JSON output (native schema mode) + Zod validation | P0 |
 | F2.3 | Output: title, 5 bullets, description, 3–5 keywords (+ short rationale each) | P0 |
 | F2.4 | Deterministic **compliance validator** (length, banned chars, word repetition, banned phrases, emojis) | P0 |
@@ -50,7 +50,7 @@ Priorities: **P0** = required by the brief, ships first. **P1** = product-grade 
 ### F4 — Persistence & history
 | # | Feature | Pri |
 |---|---|---|
-| F4.1 | MySQL schema with migrations: listings, snapshots, runs, outputs; timestamps everywhere | P0 |
+| F4.1 | PostgreSQL schema with migrations (see DB design doc); timestamps everywhere | P0 |
 | F4.2 | Every run stored with ASIN, snapshot, outputs, model, prompt version, tokens, latency, status | P0 |
 | F4.3 | History: ASIN list → per-ASIN timeline → run detail | P0 |
 | F4.4 | Compare any two runs of an ASIN; score trend sparkline | P1 |
@@ -65,39 +65,28 @@ Priorities: **P0** = required by the brief, ships first. **P1** = product-grade 
 | F5.2 | Config via env (validated at boot), `.env.example` | P0 |
 | F5.3 | Security: Helmet, CORS allow-list, rate limiting, input validation, parameterized SQL | P0 |
 | F5.4 | Structured logging with request/run IDs; `/health`, `/ready` | P0 |
-| F5.5 | Tests: unit (parser, validator, services), integration (API + MySQL), e2e smoke (Playwright) | P0 |
-| F5.6 | Docker Compose for local (MySQL + backend + frontend); Dockerfile for backend | P0 |
+| F5.5 | Tests: unit (parser, validator, services), integration (API + Postgres), e2e smoke (Playwright) | P0 |
+| F5.6 | Docker Compose for local (Postgres + backend + frontend); Dockerfile for backend | P0 |
 | F5.7 | CI (GitHub Actions): lint, typecheck, test | P1 |
 | F5.8 | OpenAPI spec for the API | P1 |
 | F5.9 | Durable queue (BullMQ/Redis) behind the same job interface | P2 |
 
-## 2. Proposed tech stack (to confirm)
+## 2. Tech stack
 
-| Layer | Choice | Why |
-|---|---|---|
-| Language | **TypeScript** everywhere | Shared types/schemas, safer refactors |
-| Repo | npm workspaces monorepo: `frontend/`, `backend/`, `packages/shared/` | Brief requires `/frontend` + `/backend`; shared Zod schemas & API types |
-| Frontend | React 18 + Vite, Tailwind CSS, TanStack Query, React Router, Radix primitives, Framer Motion (light) | Fast, accessible, polished UI |
-| Backend | Node 22 + Express 5, Zod, pino, Cheerio, undici | Brief requires Node/Express |
-| DB access | `mysql2` + **Kysely** (type-safe query builder) + Kysely migrations; raw `schema.sql` exported too | Typed queries without ORM magic; easy to explain in the video |
-| Database | MySQL 8 | Brief |
-| LLM | Gemini (default) / OpenAI via adapters | Brief |
-| Tests | Vitest, Supertest, Testcontainers-or-compose MySQL, Playwright | Standard, fast |
-| Hosting | Frontend: Vercel · Backend: Render or Railway (Docker) · MySQL: Railway or Aiven | Free/cheap tiers that meet the brief |
+Decided by the owner — see [ADR-0002](../decisions/0002-tech-stack.md): Next.js · Fastify + Zod · PostgreSQL (Supabase) + Drizzle migrations · Anthropic (default) + Gemini · Vercel + Cloud Run.
 
 ## 3. Architecture at a glance
 
 ```
-React (Vite)  ──HTTP/SSE──▶  Express API ──▶ RunService (orchestrator)
+Next.js       ──HTTP──▶      Fastify API ──▶ RunService (orchestrator)
                                               ├─▶ ListingSource chain (Direct HTML → Proxy API)  ──▶ Amazon
                                               ├─▶ Optimizer (LlmProvider: Gemini | OpenAI) + Validator + Scorer
-                                              └─▶ Repositories (Kysely) ──▶ MySQL
+                                              └─▶ Repositories (Drizzle) ──▶ Postgres
 ```
 Layering in backend: `routes → controllers → services → (providers | repositories)`; dependencies injected via a small container so every external boundary is mockable.
 
-## 4. Decisions needed from you
-1. Approve / trim the P0 · P1 · P2 split.
-2. Confirm stack (TypeScript, Kysely, Tailwind, monorepo).
-3. LLM provider to default to (Gemini or OpenAI) — you'll supply the key.
-4. Hosting targets (Vercel + Render/Railway + managed MySQL?).
-5. Product name.
+## 4. Owner decisions (2026-12-17)
+1. Scope approved: build the brief's requirements first (P0), with the P1 enhancements that make it work well.
+2. Stack: ADR-0002. LLM: Anthropic default, Gemini second, more pluggable later.
+3. Cost tracking: per external call (tokens + USD) — basic now, extensible.
+4. Hosting: owner hosts — Vercel (frontend), Google Cloud (backend), Supabase (DB).

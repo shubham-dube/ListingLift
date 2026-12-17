@@ -1,6 +1,6 @@
 # CLAUDE.md — agent entry point
 
-AI-powered Amazon Listing Optimizer (React + Node/Express + MySQL + LLM). Built as a production product, not a prototype.
+AI-powered Amazon Listing Optimizer (Next.js + Node/Fastify + PostgreSQL + Anthropic/Gemini). Built as a production product, not a prototype.
 
 ## Read first, every session
 1. `docs/HANDOVER.md` — current state, next step, open questions.
