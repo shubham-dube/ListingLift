@@ -15,6 +15,8 @@
 | M4 Runs API (orchestration, history, reaper) | ✅ integration-tested | `docs/design/00-architecture.md` |
 | M5 UI (Next.js) | ✅ built and screenshot-verified against seeded data | `docs/design/05-ui.md` |
 | M6 Ship (Dockerfile, README, deploy guide) | ✅ written; image layout verified (no Docker daemon in sandbox) | `README.md`, `docs/process/DEPLOY.md` |
+| One-command deploy | ✅ `pnpm deploy:backend` (Cloud Build → Secret Manager → migrate job → Cloud Run → /ready) and `pnpm deploy:frontend` (Vercel); shellchecked and dry-run tested; **not run against a real GCP project** (no credentials in sandbox) | `deploy/` |
+| Demo video pipeline | ✅ Kokoro TTS narration (5.9 min) + timed Playwright recording + ffmpeg; a **preview** (watermarked, seeded data) was produced; the final needs a live run | `scripts/demo/` |
 
 Tests: shared 3 · backend unit 27 + integration 11 · frontend 5. All green. `next build` clean.
 
@@ -31,8 +33,11 @@ See README "Local setup". In the cloud sandbox Postgres runs on :5432 (trust aut
 1. Owner reviews the UI and code.
 2. Run the live LLM test (`docs/process/LIVE-TEST-REPORT.md` → "To finish"): needs `ANTHROPIC_API_KEY` in the process env and a fetch path past Amazon's CAPTCHA (ScraperAPI key, or retry later).
 3. Deploy per `docs/process/DEPLOY.md`: Supabase → Cloud Run (migrate job + service) → Vercel.
-4. Record the 5–10 min video (flow: paste ASIN → progress → comparison/diff → score → history/timeline; then architecture and prompt rationale).
+4. Record the final video on a machine where the key and Amazon both work (your own computer is best: residential IP, no CAPTCHA): run the app, then `scripts/demo/build-video.sh <kokoro.onnx> <voices.bin> listinglift-demo.mp4` (without `DEMO_RUN_ID`).
 5. Nice-to-haves (P1/P2 in scope doc): auth/workspaces, a durable queue (Cloud Tasks dispatcher behind `RunDispatcher`), bulk ASINs, re-optimize with user instructions, e2e Playwright suite in CI.
+
+## Known issue: key not reaching cloud sessions
+`ANTHROPIC_API_KEY` is listed on the Default cloud environment, but it was absent from both this session (resumed) and a freshly created session. Check the value in the environment settings, or run the live steps locally.
 
 ## Open questions for owner
 - Scraping vendor for production (proposal: ScraperAPI).

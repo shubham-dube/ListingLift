@@ -134,8 +134,8 @@ const actions = {
   },
   async progress() {
     await page.waitForURL(/\/runs\//, { timeout: 30_000 });
-    await page.waitForSelector('[aria-label="Listing score"], [role="alert"]', { timeout: 300_000 });
-    if (await page.$('[role="alert"]')) throw new Error('The live run failed; check the API logs.');
+    await page.waitForSelector('[aria-label="Listing score"], .card[role="alert"]', { timeout: 300_000 });
+    if (await page.$('.card[role="alert"]')) throw new Error('The live run failed; check the API logs.');
   },
   async score() {
     await smooth(0);

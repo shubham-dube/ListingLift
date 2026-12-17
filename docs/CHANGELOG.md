@@ -3,6 +3,8 @@
 Format: newest first. One line per meaningful change, grouped by date.
 
 ## 2026-12-17
+- feat(demo): narrated demo video pipeline (local Kokoro TTS, Playwright recording timed to narration with subtitles, slides, ffmpeg mux); replay mode is watermarked as preview
+- build(deploy): `pnpm deploy:backend` one-command Cloud Run deploy (idempotent, dry-run mode) and `pnpm deploy:frontend` for Vercel
 - fix(config): blank `.env` values (as in `.env.example`) are treated as unset, so the API and migrator start from a copied example file
 - docs(process): live test report; LLM run blocked (no key in session, Amazon CAPTCHA)
 - build(backend): Dockerfile for Cloud Run (migrations run as a job from the same image); deploy guide `docs/process/DEPLOY.md`; full README (setup, data fetching, prompt engineering, API)

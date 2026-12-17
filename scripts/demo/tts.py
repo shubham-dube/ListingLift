@@ -18,12 +18,23 @@ out.mkdir(parents=True, exist_ok=True)
 script = json.loads((pathlib.Path(__file__).parent / "script.json").read_text())
 kokoro = Kokoro(model, voices)
 
-durations = {}
-for scene in script["scenes"]:
+# Optional 4th arg "k/n": this worker only renders scenes where index % n == k,
+# so several processes can share the work. Existing files are reused.
+k, n = (map(int, sys.argv[4].split("/")) if len(sys.argv) > 4 else (0, 1))
+for i, scene in enumerate(script["scenes"]):
+    wav = out / f"{scene['id']}.wav"
+    if i % n != k or wav.exists():
+        continue
     samples, rate = kokoro.create(scene["text"], voice=script["voice"], speed=script["speed"], lang="en-us")
-    sf.write(out / f"{scene['id']}.wav", samples, rate)
-    durations[scene["id"]] = round(len(samples) / rate, 3)
-    print(f"{scene['id']}: {durations[scene['id']]}s", flush=True)
+    sf.write(wav.with_suffix(".tmp.wav"), samples, rate)
+    wav.with_suffix(".tmp.wav").rename(wav)
+    print(f"{scene['id']}: {len(samples) / rate:.1f}s", flush=True)
+
+missing = [s["id"] for s in script["scenes"] if not (out / f"{s['id']}.wav").exists()]
+if missing:
+    print(f"still missing: {missing}")
+    sys.exit(0)
+durations = {s["id"]: round(sf.info(str(out / f"{s['id']}.wav")).duration, 3) for s in script["scenes"]}
 
 (out / "durations.json").write_text(json.dumps(durations, indent=2))
 print(f"total narration: {sum(durations.values()) / 60:.1f} min")
