@@ -19,4 +19,5 @@ AI-powered Amazon Listing Optimizer (Next.js + Node/Fastify + PostgreSQL + Anthr
 ## Key docs
 - Brief: `docs/product/00-assignment-brief.md`
 - Research: `docs/research/01-problem-research.md`
-- Scope: `docs/product/01-scope-proposal.md` · PRD: `docs/product/02-PRD.md` (pending)
+- Scope: `docs/product/01-scope-proposal.md` · PRD: `docs/product/02-PRD.md`
+- Architecture: `docs/design/00-architecture.md` · Database: `docs/design/01-database.md`

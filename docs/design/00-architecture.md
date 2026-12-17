@@ -193,7 +193,7 @@ type TokenUsage = { inputTokens: number; outputTokens: number; cacheReadTokens: 
 - Base path `/v1`. JSON only. Request/response schemas from `packages/shared` (Zod) → Fastify validates both directions.
 - **Error envelope:** `{ "error": { "code": "FETCH_BLOCKED", "message": "…", "requestId": "…", "details"?: {…} } }`.
 - **Pagination:** cursor-based `?limit=20&cursor=<opaque>` → `{ items, nextCursor }`. Cursor = base64url of `(sortKey, id)` for stable keyset pagination.
-- **Idempotency:** `Idempotency-Key` header on `POST /v1/runs`; same key within 24 h returns the original run (`200`) instead of creating a new one.
+- **Idempotency:** `Idempotency-Key` header on `POST /v1/runs`; reusing a key returns the original run (`200`) instead of creating a new one (keys are client-generated UUIDs; unique index in DB).
 - **Rate limits:** `@fastify/rate-limit` — global 120 req/min/IP; `POST /v1/runs` 10/min/IP; headers `RateLimit-*`; 429 → `RATE_LIMITED`.
 - IDs are UUIDv7 (time-ordered; safe to expose).
 - Timestamps ISO-8601 UTC.
