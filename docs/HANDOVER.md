@@ -23,7 +23,13 @@ Tests: shared 3 · backend unit 27 + integration 11 · frontend 5. All green. `n
 ## How to resume / run locally
 See README "Local setup". In the cloud sandbox Postgres runs on :5432 (trust auth), and the databases are `listinglift` and `listinglift_test`. Node `fetch` there needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` to reach the internet. `seed:demo` creates a full run without any key.
 
+## Live deployment
+- API: `https://listinglift.34.58.92.9.sslip.io` on the shared `orvyn-api` VM (`/opt/listinglift`). Redeploy with `bash deploy/deploy-vm.sh`; see `docs/process/DEPLOY.md`.
+- **The API has no authentication**: anyone with the URL can start runs that spend Anthropic and ScraperAPI credit (only a per-IP rate limit applies).
+- Next: deploy the frontend to Vercel, then set `CORS_ORIGINS` and redeploy.
+
 ## Live findings
+- **Live run completed (2026-12-17)** for `B0D1XD1ZV3`: real fetch, Claude Opus 5.5, score 51 → 99, $0.084.
 - **Live test attempt (2026-12-17):** blocked, see `docs/process/LIVE-TEST-REPORT.md`. The key was not present in the session shell and Amazon served a CAPTCHA on every fetch. Fixed a setup bug found on the way (blank `.env` values). Invalid input → `INVALID_ASIN` verified live.
 - Direct fetch from the sandbox **worked** for several ASINs (title, brand, image, bullets parsed). Amazon still blocks datacenter IPs intermittently, so production should use `LISTING_SOURCES=direct_html,scraper_html` + `SCRAPER_API_KEY`.
 - The brief's sample ASIN `B08N5WRWNW` (Echo Dot) now returns a real 404 (delisted). We use `B0D1XD1ZV3` (AirPods Pro 2) as the demo ASIN.

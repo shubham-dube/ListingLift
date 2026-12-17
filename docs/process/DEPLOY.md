@@ -1,5 +1,13 @@
 # Deploy guide
 
+## Current setup: shared VM
+The live API runs on the free-tier `orvyn-api` VM next to ORVYN, not on Cloud Run.
+1. Fill in `deploy/.env.deploy` (git-ignored). Use Supabase **pooler** URLs because the VM is IPv4-only: `DATABASE_URL` on port 6543, `DATABASE_MIGRATION_URL` on port 5432 with `?sslmode=require`, and `DATABASE_SSL=true`.
+2. `bash deploy/deploy-vm.sh` builds, migrates and starts. To roll back: `TAG=<old tag> SKIP_BUILD=1 bash deploy/deploy-vm.sh`.
+3. The hostname is a site block in ORVYN's `infra/gcp/Caddyfile`. After changing it, copy it to `/opt/orvyn/` and run `caddy reload` in the Caddy container.
+
+The rest of this guide covers the Cloud Run alternative.
+
 Target: **Supabase Postgres** · **API on Google Cloud Run** · **Next.js on Vercel**. Replace `PROJECT`, `REGION` (e.g. `asia-south1`), and URLs.
 
 ## 1. Database (Supabase)
