@@ -1,36 +1,42 @@
-# HANDOVER — current state of the project
+# HANDOVER: current state of the project
 
 > Update this file at the end of every work unit. It is the first thing to read when resuming.
 
-**Last updated:** 2026-12-17 · **Phase:** 4 — DB design (written, **awaiting owner approval**)
+**Last updated:** 2026-12-17 · **Phase:** M1–M6 built end to end; **awaiting owner review, live key test and deploy**
 
 ## Where we are
-| Phase | Status | Doc |
+| Unit | Status | Doc |
 |---|---|---|
-| 1 Research | ✅ done | `docs/research/01-problem-research.md` |
-| 2 Scope + PRD | ✅ scope approved · PRD drafted | `docs/product/01-scope-proposal.md`, `docs/product/02-PRD.md` |
-| 3 Architecture | 📝 drafted, awaiting approval | `docs/design/00-architecture.md`, ADR-0003 |
-| 4 DB design | 📝 drafted, awaiting approval | `docs/design/01-database.md` |
-| 5 Modules | ⏳ not started | — |
+| Research, scope, PRD | ✅ | `docs/research/*`, `docs/product/*` |
+| Architecture, DB design | ✅ approved | `docs/design/00-architecture.md`, `01-database.md`, ADR-0003/0004 |
+| M1 Foundations (monorepo, shared, schema, migrations) | ✅ | `docs/design/02-backend-foundation.md` |
+| M2 Listing source (parser, fetchers, chain) | ✅ verified live against real Amazon pages | `docs/design/03-listing-source.md` |
+| M3 Optimizer (Anthropic/Gemini, validator, scorer, cost) | ✅ unit-tested; live LLM call **not yet run** (needs key) | `docs/design/04-optimizer.md` |
+| M4 Runs API (orchestration, history, reaper) | ✅ integration-tested | `docs/design/00-architecture.md` |
+| M5 UI (Next.js) | ✅ built and screenshot-verified against seeded data | `docs/design/05-ui.md` |
+| M6 Ship (Dockerfile, README, deploy guide) | ✅ written; image layout verified (no Docker daemon in sandbox) | `README.md`, `docs/process/DEPLOY.md` |
 
-Owner decisions so far (ADR-0002): Next.js (Vercel) · Fastify + Zod (Cloud Run) · PostgreSQL on Supabase + Drizzle migrations · Anthropic default, Gemini second · pnpm monorepo · cost tracking per external call.
+Tests: shared 3 · backend unit 25 + integration 11 · frontend 5. All green. `next build` clean.
 
-No application code yet (by design: DB design must be approved first).
+## How to resume / run locally
+See README "Local setup". In the cloud sandbox Postgres runs on :5432 (trust auth), and the databases are `listinglift` and `listinglift_test`. Node `fetch` there needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` to reach the internet. `seed:demo` creates a full run without any key.
 
-## Next step
-1. Owner reviews PRD, architecture, DB design (and ADR-0003 execution model).
-2. On approval: **M1 Foundations** — design note `docs/design/02-backend-foundation.md`, then monorepo scaffold (pnpm, TS, lint, Vitest), `packages/shared`, backend skeleton (config, logger, errors, Fastify app, health), Drizzle schema + first migration, docker-compose Postgres, integration test harness.
-3. Then M2 listing source → M3 optimizer → M4 runs API → M5 UI design → UI build → M6 deploy.
+## Live findings
+- Direct fetch from the sandbox **worked** for several ASINs (title, brand, image, bullets parsed). Amazon still blocks datacenter IPs intermittently, so production should use `LISTING_SOURCES=direct_html,scraper_html` + `SCRAPER_API_KEY`.
+- The brief's sample ASIN `B08N5WRWNW` (Echo Dot) now returns a real 404 (delisted). We use `B0D1XD1ZV3` (AirPods Pro 2) as the demo ASIN.
+- Many listings have no description (A+ content only). We handle this: a `DESCRIPTION_MISSING` warning is recorded, the AI writes a description, and the UI explains why.
+
+## Next steps
+1. Owner reviews the UI and code.
+2. Provide `ANTHROPIC_API_KEY` (and optionally a ScraperAPI key) and run one live optimization; `api.anthropic.com` must be allowed in the sandbox network.
+3. Deploy per `docs/process/DEPLOY.md`: Supabase → Cloud Run (migrate job + service) → Vercel.
+4. Record the 5–10 min video (flow: paste ASIN → progress → comparison/diff → score → history/timeline; then architecture and prompt rationale).
+5. Nice-to-haves (P1/P2 in scope doc): auth/workspaces, a durable queue (Cloud Tasks dispatcher behind `RunDispatcher`), bulk ASINs, re-optimize with user instructions, e2e Playwright suite in CI.
 
 ## Open questions for owner
-- Proxy scraping vendor for production (proposal: ScraperAPI) and its key — Amazon serves CAPTCHA to datacenter IPs.
-- Default Anthropic model (proposal `claude-opus-5-5`; cheaper: `claude-sonnet-5-5`, `claude-haiku-5-5`).
+- Scraping vendor for production (proposal: ScraperAPI).
+- Default model stays `claude-opus-5-5` (≈ $0.03–0.06 per run at effort `medium`); `claude-sonnet-5-5` is the cheaper alternative.
 
 ## Environment notes
-- Repo-local git config author: Shubham Dubey <itzshubhamofficial@gmail.com>; commit signing disabled locally; no AI co-author trailers.
-- Cloud dev container: `www.amazon.com` is allowed; `api.anthropic.com` will need allowing when testing the Anthropic adapter live (Gemini is under `*.googleapis.com`, already allowed).
-- Plain HTTP fetch of Amazon from the container returns a CAPTCHA page (HTTP 200, `validateCaptcha`).
-- Node 22, Docker available. pnpm via `corepack enable`.
-
-## Known risks
-See `docs/research/01-problem-research.md` §3 and PRD §11.
+- Repo-local git author: Shubham Dubey; commit signing disabled locally; no AI co-author trailers.
+- `m.media-amazon.com` (product images) is blocked in the sandbox only, so images show empty placeholders there.
