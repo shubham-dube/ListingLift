@@ -26,6 +26,22 @@ Enter an ASIN (or paste an Amazon product link). ListingLift fetches the live li
   - a typed error envelope with stable codes;
   - per-call **cost tracking** (tokens and USD) for every LLM and scraping call.
 
+## Assignment requirements: where each one lives
+| Requirement (SalesDuo brief) | Where |
+|---|---|
+| React frontend | `frontend/`: Next.js 16 is React 19 with routing and SSR on top |
+| Node.js backend (controllers / services / queries) | `backend/`: routes in `src/api/routes`, services in `src/modules/*`, queries in `src/db/repositories` |
+| ASIN input + live fetch of title, bullets, description | `frontend/src/components/asin-form.tsx` → `POST /v1/runs` → `backend/src/modules/listing-source/` (Cheerio parser, browser headers, robot-check detection, fallback chain) |
+| AI output: improved title, bullets, compliant description, 3–5 keywords | `backend/src/modules/optimizer/`: structured JSON output, Zod parsing, Amazon rule validator, one repair round |
+| Side-by-side comparison UI | `frontend/src/components/run-view.tsx`, `compare.tsx` |
+| Database persistence with timestamps + per-ASIN history view | Schema `backend/src/db/schema.ts`, SQL migrations in `backend/drizzle/`, UI at `/history` and `/history/[productId]` |
+| `.env.example`, no secrets committed | `backend/.env.example`, `frontend/.env.example`, `deploy/.env.deploy.example` |
+| README: setup, data fetching, exact prompts and reasoning | This file, plus [`docs/PROMPTS.md`](docs/PROMPTS.md), the exact prompts generated from code |
+| Hosted app | Backend: `deploy/` (VM or Cloud Run) · frontend: Vercel |
+| 5–10 min walkthrough video | Generated with `scripts/demo/` (architecture → live demo → code deep-dive) |
+
+**Database: PostgreSQL instead of MySQL.** The brief names MySQL. The owner chose PostgreSQL ([ADR-0002](docs/decisions/0002-tech-stack.md)) to host on Supabase, and because the design relies on partial unique indexes (idempotency), `jsonb` and trigram search. The schema is standard relational SQL with committed migration scripts, so the same 4 tables map to MySQL directly.
+
 ## Repository layout
 ```
 packages/shared   Zod contracts shared by API and UI (types, limits, error codes)
@@ -93,7 +109,7 @@ How established tools get Amazon data (Helium 10, Jungle Scout, Keepa, data vend
 - **Snapshots are content-hashed** (sha256) and reused for 6 h unless "Re-fetch" is ticked. Comparing hashes between runs gives the "listing changed" signal in history.
 
 ## Prompt engineering
-The full rationale is in [`docs/design/04-optimizer.md`](docs/design/04-optimizer.md), and the prompt is in [`backend/src/modules/optimizer/prompts/v1.ts`](backend/src/modules/optimizer/prompts/v1.ts) (version `optimize-v1`, stored on every run).
+**The exact prompts** (system, user and repair, rendered on a real listing) are in [`docs/PROMPTS.md`](docs/PROMPTS.md). That file is generated from the code, and a test fails if it is out of date. The full rationale is in [`docs/design/04-optimizer.md`](docs/design/04-optimizer.md), and the prompt source is in [`backend/src/modules/optimizer/prompts/v1.ts`](backend/src/modules/optimizer/prompts/v1.ts) (version `optimize-v1`, stored on every run).
 
 - **Role and goal.** The model is a senior Amazon copywriter and marketplace-SEO specialist, so it optimizes for ranking, conversion *and* compliance together.
 - **One source of rules.** The rules section of the prompt is generated from the validator's rule table, so the instructions and the checks cannot drift apart.

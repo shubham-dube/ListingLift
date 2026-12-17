@@ -15,7 +15,8 @@
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:migrate:prod": "node dist/migrate.js",
     "smoke:fetch": "tsx --env-file-if-exists=.env scripts/smoke-fetch.ts",
-    "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts"
+    "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
+    "docs:prompts": "tsx scripts/print-prompts.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
