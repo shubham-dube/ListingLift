@@ -47,7 +47,7 @@ backend/src/
     plugins/          request-id, security headers, CORS, rate-limit, error handler
     routes/           runs.routes.ts, products.routes.ts, meta.routes.ts, health.routes.ts
   modules/
-    listing-source/   ListingSource port, DirectHtmlSource, ScraperApiSource, SourceChain,
+    listing-source/   ListingSource port, HtmlListingSource (direct | scraper fetcher), SourceChain,
                       parser/ (selectors.ts, extract.ts, normalize.ts, detect.ts), asin.ts
     optimizer/        LlmProvider port, providers/{anthropic,gemini}.ts, prompts/v1.ts,
                       output-schema.ts, validator/ (rules), scorer.ts, fact-check.ts, pricing.ts,
@@ -141,13 +141,15 @@ sequenceDiagram
 
 ## 5. Listing source module
 
+> Decision and market research: ADR-0004, `docs/research/02-amazon-data-acquisition.md`.
+
 ```ts
 interface ListingSource {
-  readonly id: 'direct_html' | 'scraper_api';
+  readonly id: 'direct_html' | 'scraper_html';
   fetch(req: { asin: string; marketplace: Marketplace; signal: AbortSignal }): Promise<FetchedPage>; // raw HTML + final URL + status
 }
 ```
-- **SourceChain** tries sources in configured order (`LISTING_SOURCES=direct_html,scraper_api`). Moves to the next source only on *blocking-type* failures (`FETCH_BLOCKED`, `FETCH_FAILED` after retries); stops immediately on `PRODUCT_NOT_FOUND`. Each attempt is recorded as a `provider_call`.
+- **SourceChain** tries sources in configured order (`LISTING_SOURCES=direct_html,scraper_html`). Moves to the next source only on *blocking-type* failures (`FETCH_BLOCKED`, `FETCH_FAILED` after retries); stops immediately on `PRODUCT_NOT_FOUND`. Each attempt is recorded as a `provider_call`.
 - **Detection** (`detect.ts`) classifies the HTML *before* parsing: CAPTCHA (`validateCaptcha`, "Enter the characters you see below"), dog/503 page, not-found page, sign-in wall. (Verified 2026-12-17: Amazon returns CAPTCHA with HTTP 200 to datacenter IPs.)
 - **Parser** (`extract.ts`) is a pure function `html → ParsedListing`, driven by `selectors.ts` (ordered selector cascade per field). Normalizer decodes entities, collapses whitespace, removes boilerplate. Fixture-tested.
 - **Resolved ASIN:** canonical link / `data-asin` compared with requested ASIN; mismatch stored as a warning.
@@ -228,7 +230,7 @@ type TokenUsage = { inputTokens: number; outputTokens: number; cacheReadTokens: 
 | `LLM_EFFORT` | `medium` | Anthropic effort |
 | `LLM_MAX_OUTPUT_TOKENS` | `8000` | cap |
 | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | — | required for the active provider only |
-| `LISTING_SOURCES` | `direct_html` | ordered chain, e.g. `direct_html,scraper_api` |
+| `LISTING_SOURCES` | `direct_html` | ordered chain, e.g. `direct_html,scraper_html` |
 | `SCRAPER_API_KEY`, `SCRAPER_COST_PER_REQUEST_USD` | —, `0` | proxy provider |
 | `SNAPSHOT_TTL_MINUTES` | `360` | cache |
 | `RUN_MAX_CONCURRENCY`, `RUN_STALE_AFTER_SECONDS` | `8`, `180` | execution |

@@ -210,7 +210,7 @@ Indexes
 | `id` | `uuid` | no | app | PK |
 | `run_id` | `uuid` | no | — | FK → `runs(id)` `ON DELETE CASCADE` |
 | `operation` | `provider_operation` | no | — | `fetch_listing` / `generate` / `repair` |
-| `provider` | `text` | no | — | `direct_html`, `scraper_api`, `anthropic`, `gemini`, … |
+| `provider` | `text` | no | — | `direct_html`, `scraper_html`, `anthropic`, `gemini`, … |
 | `model` | `text` | yes | — | LLM model actually served (null for fetches) |
 | `attempt` | `smallint` | no | — | 1-based attempt number for this operation+provider within the run (retries visible) |
 | `status` | `provider_call_status` | no | — | |
