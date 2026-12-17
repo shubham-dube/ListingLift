@@ -65,6 +65,26 @@ describe('extractListing', () => {
   });
 });
 
+describe('real Amazon pages (captured 2026-12-17)', () => {
+  it('parses a live product page (AirPods Pro 2)', () => {
+    const html = fixture('live-B0D1XD1ZV3.html');
+    expect(classifyPage(html, 200)).toBe('product');
+    const listing = extractListing(html, 'B0D1XD1ZV3');
+    expect(listing.title).toMatch(/^Apple AirPods Pro 2 Wireless Earbuds, Active Noise Cancellation/);
+    expect(listing.bullets).toHaveLength(10);
+    expect(listing.bullets[0]).toMatch(/^PIONEERING HEARING — /);
+    expect(listing.brand).toBe('Apple');
+    expect(listing.imageUrl).toMatch(/^https:\/\/m\.media-amazon\.com\/images\/I\//);
+    expect(listing.resolvedAsin).toBe('B0D1XD1ZV3');
+    // This listing has no plain description (A+ brand story only) — reported, not fatal.
+    expect(listing.warnings).toEqual(['DESCRIPTION_MISSING']);
+  });
+
+  it('classifies the live 404 page as not found (the brief\'s sample ASIN is gone)', () => {
+    expect(classifyPage(fixture('live-not-found-B08N5WRWNW.html'), 404)).toBe('not_found');
+  });
+});
+
 describe('interpretPage', () => {
   const codeOf = (fn: () => unknown) => {
     try {

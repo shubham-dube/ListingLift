@@ -38,7 +38,6 @@ export const PAGE_SIGNATURES = {
     /validateCaptcha/i,
     /enter the characters you see below/i,
     /sorry, we just need to make sure you('|&#39;)re not a robot/i,
-    /api-services-support@amazon\.com/i,
   ],
   notFound: [
     /looking for something\?/i,

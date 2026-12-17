@@ -9,8 +9,9 @@ export type PageKind = 'product' | 'captcha' | 'not_found' | 'error_page';
 /** Classifies a page before parsing. Amazon serves CAPTCHA with HTTP 200, so the body decides. */
 export function classifyPage(html: string, httpStatus: number): PageKind {
   const head = html.slice(0, 200_000);
-  if (PAGE_SIGNATURES.captcha.some((re) => re.test(head)) && !/id="productTitle"/.test(head)) return 'captcha';
+  // A real 404 wins over everything (Amazon's 404 page shares footer text with the robot check).
   if (httpStatus === 404) return 'not_found';
+  if (PAGE_SIGNATURES.captcha.some((re) => re.test(head)) && !/id="productTitle"/.test(head)) return 'captcha';
   if (PAGE_SIGNATURES.dogPage.some((re) => re.test(head)) && !/id="productTitle"/.test(head)) {
     return httpStatus === 404 ? 'not_found' : 'error_page';
   }
