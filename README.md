@@ -105,7 +105,22 @@ The full rationale is in [`docs/design/04-optimizer.md`](docs/design/04-optimize
 - **Caching and cost.** The system prompt is stable and all run data goes in the user turn, so the prompt can be cached. Effort defaults to `medium` (configurable), and every call's tokens and USD are stored.
 
 ## Deployment
-See [`docs/process/DEPLOY.md`](docs/process/DEPLOY.md): backend image (`backend/Dockerfile`) on Cloud Run with `--no-cpu-throttling`, migrations as a Cloud Run Job, secrets in Secret Manager, the frontend on Vercel, and the database on Supabase.
+**One command** (after `gcloud auth login` and filling `deploy/.env.deploy` from [`deploy/.env.deploy.example`](deploy/.env.deploy.example)):
+```bash
+pnpm deploy:backend
+```
+It enables the APIs, stores keys in Secret Manager, builds the image with Cloud Build (no local Docker needed), runs migrations as a Cloud Run Job, deploys the service, and checks `/ready`. Run it with `DRY_RUN=1` to print the commands first. Then deploy the frontend:
+```bash
+NEXT_PUBLIC_API_BASE_URL=https://<your-run-url> pnpm deploy:frontend
+```
+Details and manual steps are in [`docs/process/DEPLOY.md`](docs/process/DEPLOY.md): the backend image (`backend/Dockerfile`) on Cloud Run with `--no-cpu-throttling`, migrations as a Cloud Run Job, secrets in Secret Manager, the frontend on Vercel, and the database on Supabase.
+
+## Demo video
+`scripts/demo/` produces a narrated walkthrough: local neural TTS (Kokoro), a Playwright recording timed to the narration with subtitles, then an ffmpeg mux. With the app running against a working LLM key:
+```bash
+scripts/demo/build-video.sh kokoro-v1.0.int8.onnx voices-v1.0.bin listinglift-demo.mp4
+```
+The model files come from the [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0). Setting `DEMO_RUN_ID=<run id>` replays an existing run instead of starting a live one; the video is then watermarked "PREVIEW · demo data".
 
 ## API
 | Method | Path | |

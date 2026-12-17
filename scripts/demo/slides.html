@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ListingLift — demo slides</title>
+<style>
+  :root { --ink:#1c1917; --muted:#78716c; --line:#e7e5e4; --accent:#4f46e5; --soft:#eef2ff; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background:#fafaf9; color:var(--ink); height:100vh; display:grid; place-items:center; }
+  .slide { display:none; width:1160px; }
+  .slide.on { display:block; animation: in .5s ease-out; }
+  @keyframes in { from { opacity:0; transform: translateY(8px);} }
+  .kicker { color:var(--accent); font: 600 13px/1 ui-monospace, monospace; letter-spacing:.12em; text-transform:uppercase; }
+  h1 { font-size:40px; letter-spacing:-.02em; margin:10px 0 26px; }
+  .grid { display:grid; gap:14px; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .box b { display:block; font-size:15px; margin-bottom:4px; }
+  .box span { color:var(--muted); font-size:14px; line-height:1.5; }
+  .flow { display:flex; align-items:stretch; gap:10px; }
+  .flow .box { flex:1; }
+  .arrow { align-self:center; color:var(--accent); font-size:22px; }
+  .tag { display:inline-block; background:var(--soft); color:var(--accent); border-radius:6px; padding:2px 8px; font: 500 12px ui-monospace, monospace; margin:6px 6px 0 0; }
+  .accent { border-color:#c7d2fe; background:var(--soft); }
+  code { font: 13px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<section class="slide" data-n="1">
+  <div class="kicker">Architecture</div>
+  <h1>Async runs, pluggable edges, one shared contract</h1>
+  <div class="flow">
+    <div class="box"><b>Next.js · Vercel</b><span>Optimize, compare, history. Polls run status every second. Typed client on shared Zod schemas.</span><div><span class="tag">React Query</span><span class="tag">Tailwind</span></div></div>
+    <div class="arrow">→</div>
+    <div class="box accent"><b>Fastify API · Cloud Run</b><span>POST /v1/runs returns 202 at once; the run executes in the background. Idempotency keys, atomic claim, stale-run reaper, rate limits.</span><div><span class="tag">Zod</span><span class="tag">--no-cpu-throttling</span></div></div>
+    <div class="arrow">→</div>
+    <div class="box"><b>PostgreSQL · Supabase</b><span>products · listing_snapshots (sha256) · runs · provider_calls (tokens, USD). Drizzle migrations.</span></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:14px">
+    <div class="box"><b>ListingSource port</b><span>Direct HTML → ScraperAPI fallback chain, shared parser with selector cascades.</span></div>
+    <div class="box"><b>LlmProvider port</b><span>Anthropic Claude (default) or Gemini, structured output, per-call cost.</span></div>
+  </div>
+</section>
+
+<section class="slide" data-n="2">
+  <div class="kicker">Amazon data</div>
+  <h1>Read the public page, robustly</h1>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="box"><b>Why not the official APIs?</b><span>PA-API needs an approved Associates account with sales. SP-API Catalog returns full copy only for your own catalog.</span></div>
+    <div class="box accent"><b>Source chain</b><span><code>direct_html</code> (free) → <code>scraper_html</code> (residential IPs, geo) on block or failure. Every attempt recorded with cost.</span></div>
+    <div class="box"><b>Classify, then parse</b><span>404 → PRODUCT_NOT_FOUND · robot check → FETCH_BLOCKED · no title → PARSE_FAILED.</span></div>
+    <div class="box"><b>Selector cascades</b><span><code>#productTitle → #title → …</code> per field; survives books, A+-only and variant layouts.</span></div>
+    <div class="box"><b>Snapshot cache</b><span>Content-hashed snapshots reused for 6 h; hash changes power “listing changed”.</span></div>
+    <div class="box"><b>Tested on real pages</b><span>Live Amazon HTML saved as fixtures: product, 404, robot check.</span></div>
+  </div>
+</section>
+
+<section class="slide" data-n="3">
+  <div class="kicker">Prompt engineering</div>
+  <h1>Grounded, rule-aware, verifiable</h1>
+  <div class="flow">
+    <div class="box"><b>Role + method</b><span>Senior Amazon copywriter. Title formula, benefit-first bullets, complementary description, new long-tail keywords.</span></div>
+    <div class="arrow">→</div>
+    <div class="box accent"><b>Grounding</b><span>Only facts from the source listing. Never invent numbers, specs or certifications.</span></div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Structured output</b><span>Schema-constrained JSON with rationale per field and a change summary.</span></div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Validate · repair · score</b><span>Amazon rule validator + fact-drift check; one targeted repair round; 0–100 rubric.</span></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:14px">
+    <div class="box"><b>One source of rules</b><span>The prompt's rules are generated from the validator's table, so they cannot drift.</span></div>
+    <div class="box"><b>Injection-safe</b><span>Listing passed as JSON inside &lt;listing&gt; tags and treated as data. Stable system prompt for caching.</span></div>
+  </div>
+</section>
+
+<section class="slide" data-n="4">
+  <div class="kicker">Ship it</div>
+  <h1>One command to deploy</h1>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="box accent"><b><code>pnpm deploy:backend</code></b><span>Cloud Build image → Secret Manager → migrations as a Cloud Run Job → Cloud Run service → /ready check.</span></div>
+    <div class="box"><b><code>pnpm deploy:frontend</code></b><span>Vercel production deploy with the API URL wired in.</span></div>
+    <div class="box"><b>Tests</b><span>Parser on real Amazon pages, optimizer, full API on a real Postgres. No live calls in the suite.</span></div>
+    <div class="box"><b>Docs</b><span>PRD, architecture, DB design, ADRs, module designs, handover — in the repo.</span></div>
+  </div>
+  <p style="margin-top:28px; color:var(--muted); font-size:15px">github.com/shubham-dube/ListingLift</p>
+</section>
+<script>
+  const n = new URLSearchParams(location.search).get('s') || '1';
+  document.querySelector(`.slide[data-n="${n}"]`).classList.add('on');
+</script>
+</body>
+</html>
