@@ -69,8 +69,13 @@ const DEFAULT_MODELS = { anthropic: 'claude-opus-5-5', gemini: 'gemini-2.5-pro' 
 export type Env = z.infer<typeof EnvSchema>;
 export type Config = Readonly<Env & { LLM_MODEL: string }>;
 
+/** `KEY=` lines (as in .env.example) mean "unset", not "empty string". */
+function dropBlank(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(source).filter(([, v]) => v !== undefined && v.trim() !== ''));
+}
+
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = EnvSchema.safeParse(source);
+  const parsed = EnvSchema.safeParse(dropBlank(source));
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `  - ${i.path.join('.') || '(env)'}: ${i.message}`).join('\n');
     throw new Error(`Invalid environment configuration:\n${problems}`);
